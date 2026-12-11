@@ -1,0 +1,601 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\IfFileExists{fouriernc.sty}{\usepackage{fouriernc}}{\usepackage{newcent}} % New Century Schoolbook
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{graphicx,booktabs,array,xcolor,float,caption,subcaption}
+\usepackage{amsmath,amssymb}
+\usepackage{listings}
+\usepackage{qrcode}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{setspace}
+\usepackage{enumitem}
+
+\definecolor{accent}{RGB}{0,89,191}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlist{itemsep=2pt,topsep=3pt}
+
+\lstset{language=Python,basicstyle=\ttfamily\scriptsize,breaklines=true,
+        numbers=left,numberstyle=\tiny\color{gray},frame=single,rulecolor=\color{lightgray},
+        keywordstyle=\color{accent}\bfseries,commentstyle=\color{gray!80!black}\itshape,
+        stringstyle=\color{orange!70!black},showstringspaces=false,columns=fullflexible,
+        literate={λ}{{$\lambda$}}1 {ρ}{{$\rho$}}1 {θ}{{$\theta$}}1 {φ}{{$\phi$}}1}
+
+\newcommand{\repourl}{https://github.com/YehiaGewily/antenna-theory-report}
+\newcommand{\onlineurl}{https://htmlpreview.github.io/?https://github.com/YehiaGewily/antenna-theory-report/blob/main/docs/index.html}
+\newcommand{\lam}{\lambda}
+
+\begin{document}
+
+% ------------------------------------------------------------------ title page
+\begin{titlepage}
+	\centering
+	\scshape % small caps for all text on the title page
+
+	%------------------------------------------------
+	%	University Logo & Header
+	%------------------------------------------------
+	\includegraphics[width=0.3\textwidth]{Alexandria_University_logo.jpg}
+
+	\vspace{0.5cm}
+	{\Large Alexandria University \\ Faculty of Engineering \\}
+	\vspace{0.2cm}
+	{\large Department of Electrical Engineering (ECE)}
+
+	\vspace{1.5cm}
+
+	%------------------------------------------------
+	%	Title Section
+	%------------------------------------------------
+	\rule{\textwidth}{1.6pt}\vspace*{-\baselineskip}\vspace*{2pt} % Thick horizontal rule
+	\rule{\textwidth}{0.4pt} % Thin horizontal rule
+
+	\vspace{0.75\baselineskip}
+
+	{\LARGE \textbf{Antenna Theory Course}} \\
+	\vspace{0.3cm}
+	{\large Report: Loop Antenna Applications, Dipole Characteristics \\[2pt]
+	        versus Length, and H-Plane Sectoral \& Pyramidal Horns}
+
+	\vspace{0.75\baselineskip}
+
+	\rule{\textwidth}{0.4pt}\vspace*{-\baselineskip}\vspace{3.2pt} % Thin horizontal rule
+	\rule{\textwidth}{1.6pt} % Thick horizontal rule
+
+	\vspace{1.5cm}
+
+	%------------------------------------------------
+	%	Professor
+	%------------------------------------------------
+	Submitted to: \\
+	\vspace{0.2cm}
+	{\Large \textbf{Prof. Dr. Said El-Khamy}}
+
+	\vspace{1.5cm}
+
+	%------------------------------------------------
+	%	Student
+	%------------------------------------------------
+	Prepared by: \\
+	\vspace{0.3cm}
+
+	\renewcommand{\arraystretch}{1.3}
+	\begin{tabular}{l c l}
+		\large \textbf{Name} & \hspace{2cm} & \large \textbf{ID} \\
+		\hline
+		Yehia Said Gewily & & 21010705
+	\end{tabular}
+
+	\vfill
+
+	%------------------------------------------------
+	%	Date
+	%------------------------------------------------
+	{\large December 2026}
+	\\
+	\LaTeX
+
+\end{titlepage}
+
+% ------------------------------------------------------------------ front matter
+\begin{abstract}
+\noindent This report covers three topics of the Antenna Theory course. Part~I studies the loop antenna and the
+applications that follow from its physics: ferrite-rod broadcast receivers, radio direction finding, RFID/NFC
+inductive links, field probes and compact fractal loops. Part~II computes the radiation resistance, input resistance,
+directivity and normalized pattern of a thin centre-fed dipole for lengths from $0.1\lam$ to $3\lam$.
+Part~III analyses the H-plane sectoral horn and the pyramidal horn with Fresnel integrals and direct aperture
+integration, and designs an optimum-gain X-band pyramidal horn.
+All results come from one Python program (Appendix~A). The dipole and horn results are each computed twice, from the closed form and by independent numerical integration, and the two agree to better than $10^{-10}$.
+The code, figures and interactive versions of the main graphs are on GitHub (Section~\ref{sec:online}).
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+% =================================================================== 1
+\section{Introduction and method}
+
+The three topics share one idea: an antenna's pattern, directivity and impedance follow from its current or
+aperture distribution through the radiation integral. The report therefore uses a single workflow for all three:
+\begin{enumerate}
+  \item write the far field from the textbook model (Balanis~\cite{balanis}, Kraus~\cite{kraus}, Stutzman~\cite{stutzman});
+  \item evaluate it on a dense grid in Python (\texttt{numpy}, \texttt{scipy}, \texttt{matplotlib});
+  \item compute radiated power, radiation resistance and directivity by numerical integration of the radiation intensity, and
+  \item compare against the closed form (Si/Ci integrals, Bessel functions, Fresnel integrals) wherever one exists.
+\end{enumerate}
+Throughout, $k=2\pi/\lam$ and $\eta=120\pi\ \Omega$. Radiation intensity is $U(\theta,\phi)$, total radiated power
+is $P_{rad}=\oint U\,d\Omega$, and the maximum directivity is $D_0=4\pi U_{max}/P_{rad}$.
+
+\subsection{GitHub repository and online interactive graphs}\label{sec:online}
+\begin{minipage}{0.78\linewidth}
+All material for this report is in a public GitHub repository: the Python simulation code, every figure,
+the numerical results, the \LaTeX{} source and this PDF.\\[3pt]
+\textbf{Repository:}\\ \url{\repourl}\par\medskip
+
+The main graphs are also in the repository as an interactive web page, which opens directly in the browser. Sliders change the
+dipole length $L$ and the loop circumference $C$, and the pattern, $R_r$, $R_{in}$ and $D_0$ are recomputed live in the
+browser with the same formulas used here. The horn directivity curves and the pyramidal-horn patterns can be zoomed
+and read point by point.\\[3pt]
+\textbf{Interactive graphs:}\\ \url{\onlineurl}
+\end{minipage}\hfill
+\begin{minipage}{0.18\linewidth}\centering
+\qrcode[height=2.4cm]{\repourl}\\[2pt]
+{\scriptsize scan for the repository}
+\end{minipage}
+
+% =================================================================== PART I
+\clearpage
+\section{Part I \textendash\ Loop antennas and their applications}
+
+\subsection{Small loop: the magnetic dipole}
+A loop of area $A$ carrying a uniform current $I_0$ is the dual of a short electric dipole: it behaves as a magnetic
+dipole of moment $m=I_0A$ along the loop axis. For a loop in the $xy$-plane, the far field is
+\begin{equation}
+  E_\phi = \eta\,\frac{k^2 (I_0 A)}{4\pi r}\,\sin\theta\, e^{-jkr},\qquad
+  H_\theta = -\frac{E_\phi}{\eta}.
+\end{equation}
+The pattern is the same doughnut ($\sin\theta$) as the short dipole, but the electric field is horizontal (in the plane of the loop).
+Integrating $U\propto\sin^2\theta$ gives $D_0=1.5$ and the radiation resistance
+\begin{equation}
+  R_r = 20\pi^2\left(\frac{C}{\lam}\right)^4 N^2 \left(\frac{\mu_{ce}}{\mu_0}\right)^2 \quad [\Omega],
+  \label{eq:Rr_small}
+\end{equation}
+where $C=2\pi a$ is the circumference, $N$ the number of turns and $\mu_{ce}$ the effective permeability of a
+ferrite core~\cite{balanis}. The fourth-power dependence on $C/\lam$ is the key fact behind every
+application below: an electrically small loop is a poor radiator, and turns and ferrite are the two ways to raise
+$R_r$ without making the loop bigger. Figure~\ref{fig:A1} shows the effect. Ten turns raise $R_r$ by $N^2=100$,
+a $\mu_{ce}=100\mu_0$ core raises it by $10^4$, and both together by $10^6$.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.72\linewidth]{figs/A1_small_loop_Rr.png}
+\caption{Radiation resistance of a small loop, eq.~(\ref{eq:Rr_small}), for one and ten turns, with and without a ferrite core.}
+\label{fig:A1}
+\end{figure}
+
+\subsection{Radiation efficiency}
+The loop also has an ohmic resistance. For a wire of radius $b$ at high frequency (skin effect, no proximity effect)
+\begin{equation}
+  R_L = N\,\frac{a}{b}\,R_s,\qquad R_s=\sqrt{\frac{\omega\mu_0}{2\sigma}},\qquad
+  e_{cd}=\frac{R_r}{R_r+R_L}.
+\end{equation}
+\textbf{Check example} (the textbook case, $f=100$\,MHz, $a=\lam/25$, $b=10^{-4}\lam$, copper):
+the program gives $R_r=0.788\ \Omega$, $R_L=1.053\ \Omega$ and $e_{cd}=42.8\%$.
+
+Figure~\ref{fig:A2} sweeps the loop radius at three frequencies for a single turn of 1\,mm copper wire.
+At 100\,MHz a loop of a few centimetres is already a reasonable radiator. At 1\,MHz even a 1\,m loop radiates less than
+0.01\% of its input power. This is why small loops are used for \emph{reception} at low frequencies and are rarely used to transmit there.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.72\linewidth]{figs/A2_loop_efficiency.png}
+\caption{Radiation efficiency of a single-turn copper loop versus radius. The curves stop where $C=0.3\lam$, the limit of the small-loop model.}
+\label{fig:A2}
+\end{figure}
+
+\subsection{Large loop: constant-current model}
+When the loop is not small, the far field of a loop with constant current is~\cite{balanis}
+\begin{equation}
+  E_\phi = \frac{a k\eta I_0 e^{-jkr}}{2r}\,J_1(ka\sin\theta),\qquad
+  R_r = \eta\frac{\pi}{2}(ka)\int_0^{2ka} J_2(y)\,dy,\qquad ka=\frac{C}{\lam}.
+  \label{eq:large_loop}
+\end{equation}
+For $C<0.1\lam$, $J_1(x)\approx x/2$ and eq.~(\ref{eq:large_loop}) reduces to the small loop.
+As $C$ grows, the pattern null stays on the axis ($\theta=0$) but the maximum leaves the plane of the loop and minor lobes
+appear (Fig.~\ref{fig:A5}). For large loops, $R_r\to 60\pi^2 C/\lam$ and $D_0\to 0.682\,C/\lam$ (Fig.~\ref{fig:A6}).
+In practice a loop with $C\gtrsim\lam/3$ no longer carries a constant current. A resonant one-wavelength loop
+(the ``quad'') has a standing-wave current and radiates mainly \emph{along} its axis. The constant-current curves are
+still the standard reference for the large-loop limit.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.82\linewidth]{figs/A5_loop_patterns.png}
+\caption{Normalized $|E_\phi(\theta)|$ of a constant-current loop for increasing circumference. The loop axis is vertical.}
+\label{fig:A5}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.92\linewidth]{figs/A6_loop_Rr_D0.png}
+\caption{Radiation resistance and directivity of the constant-current loop versus $C/\lam$, with the small- and large-loop asymptotes.}
+\label{fig:A6}
+\end{figure}
+
+\begin{table}[H]\centering
+\caption{Constant-current loop: computed $R_r$ and $D_0$ for selected circumferences.}
+\label{tab:loop}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+$C/\lam$ & 0.1 & 0.5 & 1.0 & 1.5 & 3.0 & 5.0\\\midrule
+$R_r$ [$\Omega$] & 0.0197 & 11.73 & 161.3 & 630.2 & 2238 & 2902\\
+$D_0$ (linear) & 1.499 & 1.481 & 1.422 & 1.316 & 1.613 & 3.455\\
+$D_0$ [dBi] & 1.76 & 1.71 & 1.53 & 1.19 & 2.08 & 5.38\\\bottomrule
+\end{tabular}
+\end{table}
+
+% ------------------------------------------------------------------ applications
+\subsection{Applications}
+Each application below rests on one of three properties of the loop: (i) it responds to the \emph{magnetic} field,
+(ii) its pattern has a deep, sharp null along its axis, and (iii) when it is small, it couples to a nearby loop through
+its reactive near field rather than by radiation.
+
+\subsubsection{Ferrite-rod receiving antennas (AM/LF broadcast, time-signal receivers)}
+Almost every AM radio and every radio-controlled clock uses a coil on a ferrite rod.
+Take a typical rod antenna at 1\,MHz: radius 0.5\,cm, $N=60$ turns of 0.2\,mm wire, $\mu_{ce}=150\mu_0$.
+The program gives $R_r=8.5\times10^{-11}\ \Omega$ for the air-cored coil and $1.9\times10^{-6}\ \Omega$ with the ferrite, against an
+ohmic resistance of about $0.79\ \Omega$. The efficiency is still tiny ($2.4\times10^{-6}$, about $-56$\,dB), yet the antenna works.
+At medium and long waves the atmospheric and man-made noise received with the signal is far above the receiver's own noise,
+so the efficiency loss reduces signal and external noise together and the signal-to-noise ratio is almost unchanged~\cite{kraus}.
+The coil also forms the tuned circuit of the receiver, and the rod's figure-eight pattern lets the user turn the set to null out interference.
+
+\subsubsection{Radio direction finding (RDF)}
+A vertical loop receives $V\propto\cos\phi$, where $\phi$ is the angle between the signal's direction and the plane of the loop. Its
+\emph{null} is much sharper than its maximum. Turning the loop $1^\circ$ off the null raises the response from zero to
+$-35.2$\,dB, while $1^\circ$ off the maximum changes it by only $0.001$\,dB. RDF receivers therefore take the bearing at the null.
+The figure-eight has two nulls $180^\circ$ apart. Adding an omnidirectional ``sense'' antenna with equal amplitude and in phase
+gives $1+\cos\phi$, a cardioid with a single null (Fig.~\ref{fig:A3}), which removes the ambiguity. This principle is used in
+marine and aviation ADF receivers, in fox hunting (amateur radio), and in locating interference sources.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.7\linewidth]{figs/A3_direction_finding.png}
+\caption{Azimuth response of a direction-finding loop alone and with a sense antenna.}
+\label{fig:A3}
+\end{figure}
+
+\subsubsection{RFID, NFC and wireless power transfer}
+At 13.56\,MHz, $\lam=22.1$\,m and the near-field boundary $\lam/2\pi$ is 3.5\,m, so a reader and a tag a few
+centimetres apart are coupled by the magnetic near field, like the two windings of a loosely coupled transformer~\cite{finkenzeller}.
+The on-axis field of a reader coil of radius $a$ with $N$ turns carrying current $I$ is
+\begin{equation}
+  H_z(z)=\frac{NIa^2}{2(a^2+z^2)^{3/2}}.
+\end{equation}
+Figure~\ref{fig:A4} shows the design trade-off. A small coil gives a strong field close by that falls off as $z^{-3}$, and a
+large coil gives a weaker field that reaches further. Setting $\partial H_z/\partial a=0$ gives the best coil radius for a
+required reading distance, $a_{opt}=\sqrt{2}\,z$. This rule is used to size the reader coils of access-control and payment terminals.
+The same coupled-loop principle, with resonant coils, is used in Qi wireless chargers and in the telemetry links of implanted medical devices.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.72\linewidth]{figs/A4_rfid_coupling.png}
+\caption{On-axis magnetic field of an RFID/NFC reader coil per ampere-turn for four coil radii.}
+\label{fig:A4}
+\end{figure}
+
+\subsubsection{Other applications}
+\begin{itemize}
+  \item \textbf{H-field (EMC) probes and current sensors.} A small shielded loop measures the local magnetic field without disturbing it. Near-field scanners use it to find radiating traces on circuit boards.
+  \item \textbf{Small transmitting ``magnetic loops'' (HF).} A loop of $C\approx0.1$\textendash$0.25\lam$ made of thick copper tube and tuned by a high-voltage capacitor reaches a usable efficiency, because $R_L$ is kept at milliohms. Radio amateurs use it where a full-size antenna does not fit.
+  \item \textbf{Resonant loops and quad arrays.} One-wavelength loops (cubical quad, delta loop) are used as elements of directional HF/VHF arrays.
+  \item \textbf{Pagers, hearing aids and body-worn devices.} The loop responds to $H$, which the human body disturbs less than it disturbs $E$, so the loop detunes less when worn.
+  \item \textbf{Metal detectors, MRI RF coils, through-earth communication.} All three use the loop as a magnetic-field transducer at low frequency.
+  \item \textbf{Fractal and miniaturized loops.} Space-filling (fractal) geometries pack a longer conductor into the same area. This lowers the resonant frequency and gives several bands from one element. Prof.\ El-Khamy has reviewed chaos- and fractal-based techniques for wireless systems~\cite{elkhamy2004}. His group has also proposed a fractal-like tree of \emph{circular} patch radiators for UWB and 5G multiband operation~\cite{elkhamy2017mop}.
+\end{itemize}
+
+\begin{table}[H]\centering\small
+\caption{Summary of loop-antenna applications.}
+\label{tab:apps}
+\begin{tabular}{@{}p{3.4cm}p{2.3cm}p{2.6cm}p{6.2cm}@{}}\toprule
+Application & Band & Loop type & Property exploited\\\midrule
+AM / time-signal receiver & LF\textendash MF & ferrite rod, many turns & $R_r\propto N^2\mu_{ce}^2$; external noise dominates\\
+Direction finding & LF\textendash VHF & small, rotatable & sharp axial null; cardioid with sense antenna\\
+RFID / NFC & 125\,kHz, 13.56\,MHz & planar coil & magnetic near-field coupling, $a_{opt}=\sqrt2 z$\\
+Wireless power (Qi) & 100\textendash200\,kHz & resonant coil pair & coupled resonators\\
+EMC / field probe & up to GHz & small shielded & senses $H$ locally\\
+Magnetic loop (TX) & HF & $0.1$\textendash$0.25\lam$, high-Q & low $R_L$, compact\\
+Quad / delta loop & HF\textendash VHF & resonant $C\approx\lam$ & axial beam, array element\\
+Fractal loops & UHF\textendash mm-wave & printed & miniaturization, multiband\\\bottomrule
+\end{tabular}
+\end{table}
+
+% =================================================================== PART II
+\section{Part II \textendash\ Radiation resistance, directivity and pattern for different $L$}
+
+In this part $L$ is the total length of a thin, centre-fed dipole on the $z$-axis.
+The loop counterpart, with circumference $C$ in place of $L$, was given in Table~\ref{tab:loop} and Fig.~\ref{fig:A6}.
+
+\subsection{Theory}
+For a thin wire the current is close to a standing wave that vanishes at the ends:
+\begin{equation}
+  I(z')=I_0\sin\!\left[k\left(\tfrac{L}{2}-|z'|\right)\right],\qquad |z'|\le L/2 .
+\end{equation}
+Integrating over the wire gives the far field and radiation intensity~\cite{balanis}:
+\begin{equation}
+  E_\theta = j\eta\frac{I_0e^{-jkr}}{2\pi r}\;
+  \underbrace{\frac{\cos\!\left(\frac{kL}{2}\cos\theta\right)-\cos\!\left(\frac{kL}{2}\right)}{\sin\theta}}_{F(\theta)},
+  \qquad U=\eta\frac{|I_0|^2}{8\pi^2}F^2(\theta).
+\end{equation}
+The radiation resistance referred to the current maximum $I_0$, the input resistance at the feed, and the directivity are
+\begin{align}
+  R_r &= \frac{2P_{rad}}{|I_0|^2}=\frac{\eta}{2\pi}\int_0^{\pi}F^2(\theta)\sin\theta\,d\theta,
+  \qquad R_{in}=\frac{R_r}{\sin^2(kL/2)}, \label{eq:Rr_dip}\\
+  D_0 &= \frac{4\pi U_{max}}{P_{rad}}=\frac{2F^2_{max}}{\int_0^{\pi}F^2\sin\theta\,d\theta}.
+\end{align}
+The integral in eq.~(\ref{eq:Rr_dip}) also has a closed form in terms of the sine and cosine integrals Si and Ci (Balanis eq.~4-70).
+The program evaluates both and they agree to $10^{-10}\ \Omega$ for every length (circles in Fig.~\ref{fig:B3}).
+$R_{in}$ becomes infinite when $L$ is a whole number of wavelengths, because the sinusoidal current then has a null at the feed.
+A real antenna has a large but finite input resistance there.
+
+\subsection{Results}
+
+\begin{table}[H]\centering
+\caption{Dipole characteristics for different lengths (thin wire, $\eta=120\pi$).}
+\label{tab:dip}
+\begin{tabular}{@{}rrrrrrl@{}}\toprule
+$L/\lam$ & $R_r$ [$\Omega$] & $R_{in}$ [$\Omega$] & $D_0$ & $D_0$ [dBi] & HPBW & Major lobe at\\\midrule
+0.10 & 0.191 & 2.00 & 1.505 & 1.78 & $89.5^\circ$ & $90^\circ$\\
+0.25 & 6.72 & 13.44 & 1.532 & 1.85 & $87.0^\circ$ & $90^\circ$\\
+0.50 & 73.13 & 73.13 & 1.641 & 2.15 & $78.1^\circ$ & $90^\circ$\\
+0.75 & 185.8 & 371.6 & 1.882 & 2.75 & $64.0^\circ$ & $90^\circ$\\
+1.00 & 199.1 & $\infty$ & 2.411 & 3.82 & $47.8^\circ$ & $90^\circ$\\
+1.25 & 106.5 & 213.1 & 3.282 & 5.16 & $32.6^\circ$ & $90^\circ$\\
+1.50 & 105.5 & 105.5 & 2.226 & 3.48 & $32.8^\circ$ & $42.6^\circ$, $137.4^\circ$\\
+2.00 & 259.6 & $\infty$ & 2.529 & 4.03 & $26.7^\circ$ & $57.4^\circ$, $122.6^\circ$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figs/B1_dipole_patterns_polar.png}
+\caption{Normalized field patterns $|E_\theta(\theta)|$ for eight dipole lengths. The dipole lies along the vertical axis.}
+\label{fig:B1}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.8\linewidth]{figs/B2_dipole_patterns_dB.png}
+\caption{The same patterns in dB. Beyond $L=1.25\lam$ the broadside lobe shrinks and the maximum moves off broadside.}
+\label{fig:B2}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.8\linewidth]{figs/B3_dipole_Rr_Rin.png}
+\caption{Radiation resistance at the current maximum and input resistance at the feed versus length. Circles: closed form with Si/Ci integrals.}
+\label{fig:B3}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.8\linewidth]{figs/B4_dipole_D0.png}
+\caption{Maximum directivity versus dipole length.}
+\label{fig:B4}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.85\linewidth]{figs/B5_dipole_3D.png}
+\caption{Three-dimensional patterns for $L=0.5\lam$, $1.25\lam$ and $2\lam$.}
+\label{fig:B5}
+\end{figure}
+
+\subsection{Discussion}
+\begin{itemize}
+  \item \textbf{Short dipoles ($L\le0.25\lam$).} The pattern is almost $\sin\theta$ and $D_0\approx1.5$, the infinitesimal-dipole value.
+  $R_{in}=2.0\ \Omega$ at $L=0.1\lam$ matches the short-dipole formula $20\pi^2(L/\lam)^2=1.97\ \Omega$. Such antennas are hard to match and inefficient.
+  \item \textbf{Half-wave dipole.} $R_{in}=R_r=73.1\ \Omega$ and $D_0=1.64$ (2.15\,dBi), the textbook values.
+  This is why the $\lam/2$ dipole is the standard reference antenna (gain in dBd is referred to it).
+  \item \textbf{Up to $L=1.25\lam$.} The beam narrows (HPBW from $78^\circ$ to $33^\circ$) and the directivity rises to its maximum,
+  $D_0=3.30$ (5.18\,dBi) at $L=1.27\lam$. Small minor lobes appear at $L=1.25\lam$ (Fig.~\ref{fig:B1}).
+  \item \textbf{Beyond $1.25\lam$.} Parts of the current are in antiphase, so their contributions cancel at broadside. At $L=1.5\lam$ the
+  broadside lobe is a minor lobe and the maxima move to $42.6^\circ$ and $137.4^\circ$. At $L=2\lam$ broadside becomes a null.
+  $D_0$ drops sharply near $1.45\lam$ and oscillates after that, and $R_r$ oscillates between about $85$ and $300\ \Omega$ (Fig.~\ref{fig:B3}).
+  \item \textbf{Input versus radiation resistance.} The two are equal only when the feed is at a current maximum ($L=\lam/2,\,3\lam/2,\dots$).
+  The feed resistance is what a matching network has to deal with, so $R_{in}$ is the quantity that matters in practice.
+\end{itemize}
+
+% =================================================================== PART III
+\section{Part III \textendash\ H-plane sectoral and pyramidal horns}
+
+A horn flares a rectangular waveguide ($a\times b$, TE$_{10}$ mode) to a larger aperture. This gives directivity and a good
+match to free space. Flaring only the broad wall gives the \emph{H-plane sectoral horn}. Flaring both walls gives the
+\emph{pyramidal horn}. Because the wave inside the horn is cylindrical or spherical, the aperture field has a
+quadratic phase error. All of the analysis below follows from that phase error.
+
+\subsection{H-plane sectoral horn}
+With aperture width $a_1$ (H-plane), height $b$ (E-plane, unchanged from the guide) and radial length $\rho_2$ from the apex,
+the aperture field is
+\begin{equation}
+  E_y(x',y') = E_0\cos\!\left(\frac{\pi x'}{a_1}\right)\exp\!\left[-j\frac{k x'^2}{2\rho_2}\right],
+  \qquad |x'|\le\tfrac{a_1}{2},\ |y'|\le\tfrac{b}{2}.
+\end{equation}
+The maximum phase deviation at the edges is $2\pi t$ with $t=a_1^2/(8\lam\rho_2)$.
+The far field (Huygens' source, with obliquity factor $(1+\cos\theta)/2$) contains Fresnel integrals
+$C(x)=\int_0^x\cos(\pi\tau^2/2)d\tau$ and $S(x)=\int_0^x\sin(\pi\tau^2/2)d\tau$. The directivity is~\cite{balanis}
+\begin{equation}
+  D_H=\frac{4\pi b\rho_2}{a_1\lam}\Big\{[C(u)-C(v)]^2+[S(u)-S(v)]^2\Big\},\qquad
+  \begin{matrix}u\\v\end{matrix}=\frac{1}{\sqrt2}\left(\frac{\sqrt{\lam\rho_2}}{a_1}\pm\frac{a_1}{\sqrt{\lam\rho_2}}\right).
+  \label{eq:DH}
+\end{equation}
+
+\textbf{Universal directivity curves.} Figure~\ref{fig:C1} plots $\lam D_H/b$ against $a_1/\lam$ for several horn lengths.
+For a fixed $\rho_2$, widening the aperture first increases $D_H$ (more area) and then decreases it (phase error grows as $a_1^2$).
+The computed optimum is close to the classical rule $a_1\approx\sqrt{3\lam\rho_2}$, which corresponds to $t=3/8$.
+For $\rho_2=10\lam$ the computed optimum is $a_1=5.65\lam$ against $5.48\lam$ from the rule, and for $\rho_2=100\lam$ it is
+$17.8\lam$ against $17.3\lam$. The peak is flat, so following the rule costs only 0.006\,dB of directivity.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.85\linewidth]{figs/C1_DH_universal.png}
+\caption{Normalized directivity of the H-plane sectoral horn, eq.~(\ref{eq:DH}). Dots mark the optimum of each curve.}
+\label{fig:C1}
+\end{figure}
+
+\textbf{Design example.} A WR-90 guide ($a=22.86$\,mm, $b=10.16$\,mm) at 10\,GHz ($\lam=3$\,cm), $\rho_2=10\lam$ and the
+optimum $a_1=\sqrt{3\lam\rho_2}=5.48\lam=16.4$\,cm. The program gives $D_H=14.98$ (11.76\,dBi).
+The H-plane HPBW is $14.2^\circ$. The E-plane HPBW is $106^\circ$, because the E-plane aperture is only $0.34\lam$
+(Fig.~\ref{fig:C2}). This fan beam is the defining feature of a sectoral horn.
+
+\textbf{Validation.} The H-plane pattern was computed in two independent ways: by direct numerical
+integration of the aperture field (Gauss\textendash Legendre quadrature), and by the Fresnel-integral closed form. The two curves agree to $4\times10^{-13}$\,dB
+inside $\pm60^\circ$ (line and circles in Fig.~\ref{fig:C2}). The directivity from eq.~(\ref{eq:DH}) also equals the
+numerically integrated aperture directivity
+\[D=\frac{4\pi\,\big|\iint E_y\,dA\big|^2}{\lam^2\iint|E_y|^2\,dA}\]
+to 13 digits.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.85\linewidth]{figs/C2_Hsectoral_patterns.png}
+\caption{E- and H-plane patterns of the H-plane sectoral horn design example.}
+\label{fig:C2}
+\end{figure}
+
+\textbf{Effect of the phase error.} Figure~\ref{fig:C3} keeps $a_1=6\lam$ and shortens the horn, which increases $t$.
+At $t=0$ (a uniform-phase cosine aperture) the nulls are deep and the first side lobe is at $-23$\,dB. As $t$ grows, the nulls
+fill in, the side lobes merge into shoulders, and the main beam broadens. At $t=1$ the beam has no clear nulls at all.
+This is why a short, wide horn loses directivity.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.85\linewidth]{figs/C3_Hplane_phase_error.png}
+\caption{H-plane pattern of an $a_1=6\lam$ aperture for increasing quadratic phase error $t$.}
+\label{fig:C3}
+\end{figure}
+
+% ------------------------------------------------------------------ pyramidal
+\subsection{Pyramidal horn}
+The pyramidal horn flares both walls, so the aperture field has phase errors in both directions:
+\begin{equation}
+  E_y = E_0\cos\!\left(\frac{\pi x'}{a_1}\right)\exp\!\left[-j k\left(\frac{x'^2}{2\rho_2}+\frac{y'^2}{2\rho_1}\right)\right].
+\end{equation}
+The field separates into an H-plane factor (cosine amplitude, phase error $t=a_1^2/8\lam\rho_2$) and an E-plane factor
+(uniform amplitude, phase error $s=b_1^2/8\lam\rho_1$). The directivity therefore factors into those of the two sectoral horns~\cite{balanis}:
+\begin{equation}
+  D_P=\frac{\pi\lam^2}{32ab}\,D_E\,D_H,\qquad
+  D_E=\frac{64a\rho_1}{\pi\lam b_1}\Big[C^2(q)+S^2(q)\Big],\quad q=\frac{b_1}{\sqrt{2\lam\rho_1}}.
+  \label{eq:DP}
+\end{equation}
+
+\subsubsection{Optimum-gain design}
+For a pyramidal horn to be buildable, the two flares must meet the waveguide at the same axial length: $p_e=p_h$.
+Combining this condition with the optimum-aperture rules ($a_1=\sqrt{3\lam\rho_2}$, $b_1=\sqrt{2\lam\rho_1}$) and
+$G_0=\frac{4\pi}{\lam^2}\,0.51\,a_1b_1$ gives one equation in $\chi=\rho_e/\lam$~\cite{balanis}:
+\begin{equation}
+  \left(\sqrt{2\chi}-\frac{b}{\lam}\right)^2(2\chi-1)=
+  \left(\frac{G_0}{2\pi}\sqrt{\frac{3}{2\pi}}\frac{1}{\sqrt\chi}-\frac{a}{\lam}\right)^2
+  \left(\frac{G_0^2}{6\pi^3}\frac{1}{\chi}-1\right).
+\end{equation}
+The program solves it with Brent's method, starting from $\chi_1=G_0/(2\pi\sqrt{2\pi})$, and then computes the dimensions.
+
+\textbf{Example: $G_0=22.6$\,dB at 11\,GHz on WR-90} ($a=0.9$\,in, $b=0.4$\,in, $\lam=2.727$\,cm).
+
+\begin{table}[H]\centering
+\caption{Optimum pyramidal horn designed by the program.}
+\label{tab:pyr}
+\begin{tabular}{@{}lrr@{}}\toprule
+Quantity & Value & In inches\\\midrule
+$\chi$ (initial $\chi_1$) & 11.12 (11.55) & \\
+$\rho_e$ & $11.12\lam$ = 30.32\,cm & 11.94\\
+$\rho_h$ & $12.01\lam$ = 32.75\,cm & 12.89\\
+$a_1$ (H-plane aperture) & $6.00\lam$ = 16.37\,cm & 6.44\\
+$b_1$ (E-plane aperture) & $4.72\lam$ = 12.86\,cm & 5.06\\
+$p_e = p_h$ & 27.29\,cm & 10.74\\
+Phase errors $s$, $t$ & 0.256, 0.387 & \\
+Directivity from eq.~(\ref{eq:DP}) & 22.51\,dBi & \\
+Directivity by aperture integration & 22.51\,dBi & \\
+Aperture efficiency & 50.1\% & \\
+HPBW, E-plane / H-plane & $11.4^\circ$ / $13.1^\circ$ & \\\bottomrule
+\end{tabular}
+\end{table}
+The condition $p_e=p_h$ is met to $10^{-15}$, so the horn is physically realizable. The aperture efficiency of 50.1\% is close to the
+51\% assumed in the design equation. As a result, the computed directivity (22.51\,dBi) is within 0.1\,dB of the 22.6\,dB target.
+The procedure is the same one used in the worked design example of Balanis~\cite{balanis}.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.85\linewidth]{figs/C4_pyramidal_patterns.png}
+\caption{E- and H-plane patterns of the optimum pyramidal horn.}
+\label{fig:C4}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\begin{subfigure}[b]{0.56\linewidth}\includegraphics[width=\linewidth]{figs/C5_pyramidal_polar.png}\caption{Polar E- and H-plane cuts [dB]}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.4\linewidth}\includegraphics[width=\linewidth]{figs/C6_pyramidal_3D.png}\caption{3-D pattern (radius = dB above $-40$)}\end{subfigure}
+\caption{Pyramidal horn patterns in polar and 3-D form.}
+\label{fig:C56}
+\end{figure}
+
+The E-plane (uniform amplitude) has higher side lobes (about $-9$ to $-10$\,dB shoulders blending into the main beam) than the
+H-plane (cosine taper, side lobes below $-23$\,dB). This is the familiar result for uniform versus tapered apertures.
+Even with the phase errors, the beam is nearly symmetric ($11.4^\circ$ versus $13.1^\circ$), which is why pyramidal horns are
+popular feeds for reflector antennas.
+
+\textbf{Bandwidth.} With the geometry fixed, Fig.~\ref{fig:C7} sweeps the frequency across X-band. The directivity rises from
+20.9\,dBi at 8.2\,GHz to 23.0\,dBi at 12.4\,GHz, only about 2\,dB over a 40\% band. Because the horn has no resonance, the
+gain changes slowly with frequency. This makes the horn the standard gain reference in antenna measurements. The
+uniform-phase bound $4\pi a_1b_1/\lam^2$ is plotted for comparison. The gap of about 3\,dB is the combined cost of the cosine taper and the phase errors.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.8\linewidth]{figs/C7_pyramidal_vs_freq.png}
+\caption{Directivity of the designed horn across the WR-90 band.}
+\label{fig:C7}
+\end{figure}
+
+\textbf{Further checks.} Eq.~(\ref{eq:DP}) was compared with direct aperture integration for three more horns:
+\begin{table}[H]\centering
+\caption{Pyramidal-horn directivity: closed form versus aperture integration (WR-90, 10\,GHz).}
+\begin{tabular}{@{}rrrrrr@{}}\toprule
+$a_1/\lam$ & $b_1/\lam$ & $\rho_1/\lam$ & $\rho_2/\lam$ & Eq.~(\ref{eq:DP}) [dBi] & Numerical [dBi]\\\midrule
+5.5 & 2.75 & 6 & 6 & 18.828 & 18.828\\
+8 & 6 & 15 & 20 & 24.348 & 24.348\\
+12 & 9 & 30 & 50 & 27.698 & 27.698\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Applications of horn antennas}
+\begin{itemize}
+  \item \textbf{Gain standards.} The gain of a pyramidal horn can be calculated accurately from its dimensions, so it is used to calibrate other antennas by gain comparison.
+  \item \textbf{Reflector and lens feeds.} Satellite ground stations, radio telescopes and microwave links use horns to illuminate a dish. Their low side lobes and nearly equal E- and H-plane beams are what a feed needs.
+  \item \textbf{Radar and EMC testing.} Wideband (double-ridged) horns are standard in EMC chambers. Sectoral horns give the fan beams used in some surveillance radars.
+  \item \textbf{Array elements and feeds.} Horns are used as elements of large and multiband arrays. Prof.\ El-Khamy's work on array synthesis treats multiband fractal array factors~\cite{elkhamy2000ap}, thinning of fractal arrays by ant-colony optimization~\cite{elkhamy2017aco}, and adaptive Kalman-filter beamforming of fractal arrays in strong jamming~\cite{elkhamy2022wpc}. These methods apply to arrays of any element type, horns included.
+\end{itemize}
+
+% =================================================================== conclusions
+\section{Conclusions}
+\begin{enumerate}
+  \item A small loop radiates as a magnetic dipole with $R_r\propto(C/\lam)^4$, so it is a poor transmitter but a useful
+  magnetic-field sensor. Turns and ferrite raise $R_r$ as $N^2\mu_{ce}^2$. Its sharp null gives direction finding, and its near-field
+  coupling gives RFID, NFC and wireless power ($a_{opt}=\sqrt2 z$).
+  \item For a thin dipole, the directivity peaks at $3.30$ (5.18\,dBi) for $L\approx1.27\lam$. Beyond that the broadside beam
+  breaks up into lobes. The half-wave dipole ($73.1\ \Omega$, 2.15\,dBi) remains the best-matched simple antenna. $R_{in}$, not $R_r$, is what the feed sees.
+  \item The quadratic phase error controls horn design. The H-plane optimum $a_1\approx\sqrt{3\lam\rho_2}$ reproduces the
+  universal curves. The designed X-band pyramidal horn reaches 22.51\,dBi with 50\% aperture efficiency and only about 2\,dB of gain change across the band.
+  \item For the dipole and the horns, every closed-form result agrees with an independent numerical integration to better than $10^{-10}$.
+\end{enumerate}
+
+% =================================================================== references
+\begin{thebibliography}{99}
+\bibitem{balanis} C.\,A. Balanis, \emph{Antenna Theory: Analysis and Design}, 4th ed. Hoboken, NJ: Wiley, 2016 (Ch.~4 linear wire antennas, Ch.~5 loop antennas, Ch.~13 horn antennas).
+\bibitem{kraus} J.\,D. Kraus and R.\,J. Marhefka, \emph{Antennas for All Applications}, 3rd ed. New York: McGraw-Hill, 2002.
+\bibitem{stutzman} W.\,L. Stutzman and G.\,A. Thiele, \emph{Antenna Theory and Design}, 3rd ed. Hoboken, NJ: Wiley, 2012.
+\bibitem{finkenzeller} K. Finkenzeller, \emph{RFID Handbook}, 3rd ed. Chichester: Wiley, 2010.
+\bibitem{elkhamy2004} S.\,E. El-Khamy, ``New trends in wireless multimedia communications based on chaos and fractals,'' in \emph{Proc. 21st National Radio Science Conf. (NRSC 2004)}, Cairo, Egypt, Mar. 2004, pp.~INV1-1\textendash25.
+\bibitem{elkhamy2017mop} S.\,E. El-Khamy, A. Zaki, S. Hamdy, and A. El-Khouly, ``A new fractal-like tree structure of circular patch antennas for UWB and 5G multiband applications,'' \emph{Microwave and Optical Technology Letters}, vol.~59, no.~9, pp.~2168\textendash2174, 2017, doi:10.1002/mop.30707.
+\bibitem{elkhamy2000ap} S.\,E. El-Khamy, M.\,A. Aboul-Dahab, and M.\,I. Elkashlan, ``A simplified Koch multiband fractal array using windowing and quantization techniques,'' in \emph{IEEE Antennas and Propagation Society Int. Symp. Digest}, Salt Lake City, UT, 2000, vol.~3.
+\bibitem{elkhamy2017aco} S.\,E. El-Khamy, A.\,S. Eltrass, and H.\,F. El-Sayed, ``Generator optimization for thinned fractal hexagonal and pentagonal antenna arrays using Ant Colony algorithm,'' in \emph{Proc. 34th National Radio Science Conf. (NRSC)}, 2017, pp.~71\textendash78 (IEEE Xplore 7893462).
+\bibitem{elkhamy2022wpc} S.\,E. El-Khamy, H.\,F. El-Sayed, and A.\,S. Eltrass, ``A new adaptive beamforming of multiband fractal antenna array in strong-jamming environment,'' \emph{Wireless Personal Communications}, vol.~126, pp.~285\textendash304, 2022, doi:10.1007/s11277-022-09745-4.
+\bibitem{scholar} Prof. Said E. El-Khamy, Google Scholar profile, \url{https://scholar.google.com/citations?user=xiWapo4AAAAJ}.
+\end{thebibliography}
+
+% =================================================================== appendix
+\clearpage
+\appendix
+\section{Python simulation code}
+The complete program is listed below and is also in the GitHub repository
+(\url{\repourl}).
+
+It needs only \texttt{numpy}, \texttt{scipy} and \texttt{matplotlib}; running
+\texttt{python antenna\_sims.py} regenerates every figure in \texttt{figs/} and writes all the numbers quoted in this report to
+\texttt{results.json} in about 7 seconds.
+\lstinputlisting{antenna_sims.py}
+
+\end{document}
